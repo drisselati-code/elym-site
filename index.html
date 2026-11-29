@@ -1090,6 +1090,21 @@ footer.site-footer{
 .partner-strip .partner-logo:hover{opacity:1;}
 @media(max-width:600px){.partner-strip .partner-logos{gap:28px;}.partner-strip .partner-logo{height:44px;}.partner-strip .partner-logo img{max-height:44px;}.case-logo{width:60px;height:60px;}}
 .logo-card img[alt="AXIONE"]{max-height:85px !important;}
+
+/* ---------- Correctif mobile Flash Carbon (les enfants de grille ne doivent pas élargir la page) ---------- */
+.simu-grid > *{min-width:0;}
+.simu-panel, .panel-step, .field, .field-group, .pills{min-width:0;max-width:100%;}
+.simu-panel input, .simu-panel select{max-width:100%;}
+@media(max-width:960px){
+  .simu-grid{grid-template-columns:minmax(0,1fr);}
+  .steps-list{max-width:100%;}
+}
+@media(max-width:560px){
+  .cr-verdict{flex-wrap:wrap;}
+  .step-item{min-width:168px;}
+  .panel-nav{justify-content:flex-start;}
+  .panel-nav .progress-mini{flex:1 1 100%;}
+}
 </style>
 </head>
 <body>
@@ -1487,7 +1502,7 @@ footer.site-footer{
     <div class="compare-block">
       <span class="cb-tag">⚡ Outil interactif</span>
       <h2>CSRD ou VSME : quelle obligation s'applique à vous ?</h2>
-      <p>La Directive européenne sur le reporting de durabilité (CSRD) impose des obligations de reporting extra-financier à toutes les grandes entreprises, les PME cotées et progressivement les ETI. Pour les PME non cotées, le standard volontaire VSME est une alternative allégée. Répondez à 4 questions pour savoir ce qui vous concerne.</p>
+      <p>Depuis la directive Omnibus I (UE 2026/470, publiée le 26 février 2026), la CSRD ne s'applique plus qu'aux entreprises de plus de 1&nbsp;000&nbsp;salariés réalisant plus de 450&nbsp;M€ de chiffre d'affaires, ces deux seuils étant cumulatifs. Pour toutes les autres, le standard volontaire européen VSME sert de référence, notamment pour répondre aux demandes de vos clients. Répondez à 2 questions pour savoir ce qui vous concerne.</p>
 
       <div class="compare-form" id="compareForm">
         <div class="cf-row">
@@ -1495,10 +1510,10 @@ footer.site-footer{
             <label>Effectif (en ETP)</label>
             <div class="cf-pills" data-cmp="effectif">
               <button type="button" class="cf-pill" data-value="small">&lt; 10</button>
-              <button type="button" class="cf-pill" data-value="pme1">10 – 49</button>
-              <button type="button" class="cf-pill" data-value="pme2">50 – 249</button>
-              <button type="button" class="cf-pill" data-value="eti1">250 – 499</button>
-              <button type="button" class="cf-pill" data-value="eti2">500 +</button>
+              <button type="button" class="cf-pill" data-value="pme">10 – 250</button>
+              <button type="button" class="cf-pill" data-value="eti1">251 – 500</button>
+              <button type="button" class="cf-pill" data-value="eti2">501 – 1 000</button>
+              <button type="button" class="cf-pill" data-value="ge">Plus de 1 000</button>
             </div>
           </div>
           <div class="cf-field">
@@ -1509,25 +1524,6 @@ footer.site-footer{
               <button type="button" class="cf-pill" data-value="l">10 – 50 M€</button>
               <button type="button" class="cf-pill" data-value="xl">50 – 450 M€</button>
               <button type="button" class="cf-pill" data-value="xxl">&gt; 450 M€</button>
-            </div>
-          </div>
-        </div>
-        <div class="cf-row">
-          <div class="cf-field">
-            <label>Total du bilan</label>
-            <div class="cf-pills" data-cmp="bilan">
-              <button type="button" class="cf-pill" data-value="s">&lt; 450 k€</button>
-              <button type="button" class="cf-pill" data-value="m">450 k€ – 5 M€</button>
-              <button type="button" class="cf-pill" data-value="l">5 – 25 M€</button>
-              <button type="button" class="cf-pill" data-value="xl">25 – 225 M€</button>
-              <button type="button" class="cf-pill" data-value="xxl">&gt; 225 M€</button>
-            </div>
-          </div>
-          <div class="cf-field">
-            <label>Entreprise cotée en bourse (UE) ?</label>
-            <div class="cf-pills" data-cmp="cote">
-              <button type="button" class="cf-pill" data-value="oui">Oui</button>
-              <button type="button" class="cf-pill" data-value="non">Non</button>
             </div>
           </div>
         </div>
@@ -2841,7 +2837,7 @@ document.querySelectorAll('.faq-q').forEach(q => {
 });
 
 // ---- Comparateur CSRD vs VSME ----
-const cmpState = {effectif:null, ca:null, bilan:null, cote:null};
+const cmpState = {effectif:null, ca:null};
 document.querySelectorAll('.cf-pills').forEach(group => {
   const key = group.dataset.cmp;
   group.querySelectorAll('.cf-pill').forEach(btn => {
@@ -2855,58 +2851,52 @@ document.querySelectorAll('.cf-pills').forEach(group => {
 });
 
 function maybeComputeCmp(){
-  if(!cmpState.effectif || !cmpState.ca || !cmpState.bilan || !cmpState.cote) return;
-  // Seuils CSRD (critères grande entreprise directive comptable UE révisée) :
-  // - cotée + grande entreprise OU grande entreprise non cotée : CSRD obligatoire (2 des 3 : >250 ETP, >50 M€ CA, >25 M€ bilan)
-  // - PME cotée : CSRD obligatoire (mais standards allégés LSME)
-  // - PME non cotée : VSME (volontaire)
-  // - Micro : exemptée
+  if(!cmpState.effectif || !cmpState.ca) return;
+  // Champ de la CSRD après la directive Omnibus I (UE) 2026/470 :
+  // - plus de 1 000 salariés ET plus de 450 M€ de chiffre d'affaires (seuils cumulatifs) : CSRD obligatoire
+  // - le total de bilan n'est plus un critère ; les PME cotées sont sorties du champ
+  // - en dessous : hors CSRD, standard volontaire VSME (référence du « plafond chaîne de valeur »)
+  // En France, le BEGES reste obligatoire au-delà de 500 salariés (art. L229-25 du code de l'environnement).
   const eff = cmpState.effectif;
   const ca  = cmpState.ca;
-  const bil = cmpState.bilan;
-  const cote = cmpState.cote;
-
-  // Scoring "grande entreprise" : 2 critères sur 3 parmi (>250 ETP, >50M€ CA, >25M€ bilan)
-  const bigEmp = (eff === 'eti1' || eff === 'eti2');
-  const bigCa  = (ca === 'xl' || ca === 'xxl');
-  const bigBil = (bil === 'xl' || bil === 'xxl');
-  const isGrande = (bigEmp?1:0) + (bigCa?1:0) + (bigBil?1:0) >= 2;
-
-  const microEmp = (eff === 'small');
-  const microCa  = (ca === 's');
-  const microBil = (bil === 's');
-  const isMicro = (microEmp?1:0) + (microCa?1:0) + (microBil?1:0) >= 2;
+  const isCsrd  = (eff === 'ge' && ca === 'xxl');
+  const begesFr = (eff === 'eti2' || eff === 'ge');
+  const isMicro = (eff === 'small' && ca === 's');
 
   const badge = document.getElementById('crBadge');
   const title = document.getElementById('crTitle');
   const sub   = document.getElementById('crSubtitle');
   const content = document.getElementById('crContent');
 
+  const begesTxt = '<p>En France, vous restez soumis(e) au <strong>bilan GES réglementaire (BEGES)</strong> : obligatoire au-delà de 500&nbsp;salariés (250 en outre-mer), tous les 4&nbsp;ans, avec un plan de transition et les émissions indirectes significatives (scope 3).</p>';
+  const capTxt = '<p>Bonne nouvelle : la directive Omnibus crée un <strong>« plafond chaîne de valeur »</strong>. Vos clients soumis à la CSRD ne peuvent pas, en principe, exiger de vous plus d\'informations que ce que prévoit le <strong>standard volontaire européen (VSME)</strong>.</p>';
+
   let verdict, tt, ss, cc;
-  if(isGrande){
+  if(isCsrd){
     verdict = 'csrd'; tt = 'CSRD — obligation réglementaire';
-    ss = 'Reporting extra-financier obligatoire selon les standards ESRS.';
-    cc = '<p>Vous êtes qualifié(e) <strong>grande entreprise</strong> au sens de la directive comptable européenne (au moins 2 critères sur 3 dépassés : &gt; 250 ETP, &gt; 50 M€ CA, &gt; 25 M€ bilan).</p>' +
-         '<p>À ce titre, vous êtes soumis(e) à la <strong>CSRD</strong> (Corporate Sustainability Reporting Directive) avec un rapport de durabilité conforme aux <strong>12 standards ESRS</strong>, incluant une matrice de double matérialité, et une <strong>assurance externe</strong> délivrée par un vérificateur indépendant.</p>' +
-         '<p>Nos missions CSRD durent en moyenne <strong>5 à 8 mois</strong>. Elles incluent le cadrage ESRS pertinents, la double matérialité, la collecte structurée et la rédaction du rapport au format XBRL requis.</p>';
-  } else if(cote === 'oui'){
-    verdict = 'csrd'; tt = 'CSRD — standards PME cotées (LSME)';
-    ss = 'Reporting obligatoire mais avec un standard allégé.';
-    cc = '<p>En tant que <strong>PME cotée sur un marché réglementé européen</strong>, vous êtes soumis(e) à la CSRD selon les standards allégés <strong>LSME</strong> (Listed SMEs), prévus par EFRAG.</p>' +
-         '<p>Les obligations sont significativement réduites par rapport aux grandes entreprises mais restent structurantes : matrice de matérialité simplifiée, indicateurs clés sociaux et environnementaux, assurance limitée.</p>' +
-         '<p>Nos missions LSME durent <strong>3 à 5 mois</strong> et aboutissent à un rapport prêt pour publication et audit.</p>';
+    ss = 'Rapport de durabilité obligatoire selon les normes ESRS.';
+    cc = '<p>Vous dépassez les deux seuils cumulatifs de la CSRD révisée par la directive Omnibus I : <strong>plus de 1&nbsp;000&nbsp;salariés</strong> et <strong>plus de 450&nbsp;M€ de chiffre d\'affaires</strong>.</p>' +
+         '<p>Vous devez publier un <strong>rapport de durabilité</strong> conforme aux normes <strong>ESRS</strong> (dans leur version simplifiée), fondé sur une analyse de <strong>double matérialité</strong> et vérifié par un tiers indépendant. Si vous ne publiiez pas encore, le premier rapport porte sur l\'<strong>exercice&nbsp;2027</strong>, publié en 2028.</p>' +
+         begesTxt +
+         '<p>Nos missions CSRD durent en moyenne <strong>5 à 8&nbsp;mois</strong>. Elles incluent le cadrage des ESRS pertinentes, la double matérialité, la collecte structurée et la rédaction du rapport au format requis.</p>';
   } else if(isMicro){
     verdict = 'none'; tt = 'Aucune obligation à ce jour';
     ss = 'Mais le VSME reste un excellent levier commercial.';
     cc = '<p>À votre taille actuelle (micro-entreprise), <strong>vous n\'êtes soumis(e) à aucune obligation</strong> de reporting extra-financier.</p>' +
-         '<p>Toutefois, de plus en plus de donneurs d\'ordre (grands groupes clients, administrations, collectivités) exigent de leurs fournisseurs un reporting RSE minimal. Le standard <strong>VSME</strong> (version la plus allégée, « basic module ») est un outil léger et peu coûteux pour anticiper cette demande, se démarquer dans les appels d\'offres, et préparer la montée en charge.</p>' +
-         '<p>Nous proposons un VSME Basic Module à partir de <strong>3 500 € HT</strong>, livré en 2 à 3 semaines.</p>';
+         '<p>Toutefois, de plus en plus de donneurs d\'ordre (grands groupes clients, administrations, collectivités) demandent à leurs fournisseurs un reporting RSE minimal. Le standard volontaire <strong>VSME</strong>, dans sa version la plus légère, permet d\'anticiper cette demande, de se démarquer dans les appels d\'offres et de préparer la suite.</p>' +
+         '<p>Nous proposons un VSME de base à partir de <strong>3&nbsp;500&nbsp;€ HT</strong>, livré en 2 à 3&nbsp;semaines.</p>';
+  } else if(begesFr){
+    verdict = 'vsme'; tt = 'Hors CSRD — mais BEGES obligatoire';
+    ss = 'Pas de rapport CSRD, mais un bilan GES réglementaire en France.';
+    cc = '<p>Vous ne dépassez pas <strong>simultanément</strong> les deux seuils de la CSRD révisée (plus de 1&nbsp;000&nbsp;salariés et plus de 450&nbsp;M€ de chiffre d\'affaires). Vous n\'êtes donc <strong>pas soumis(e) à la CSRD</strong>.</p>' +
+         begesTxt + capTxt +
+         '<p>Nous réalisons votre BEGES et structurons vos données RSE au format VSME, pour répondre une fois, proprement, à vos clients, vos banques et vos investisseurs.</p>';
   } else {
-    verdict = 'vsme'; tt = 'VSME — standard volontaire PME';
+    verdict = 'vsme'; tt = 'VSME — standard volontaire';
     ss = 'Reporting non obligatoire, mais fortement recommandé.';
-    cc = '<p>Vous êtes une <strong>PME ou ETI non cotée</strong> qui ne dépasse pas les seuils « grande entreprise ». Vous n\'êtes donc <strong>pas soumis(e) à la CSRD</strong>.</p>' +
-         '<p>Le standard <strong>VSME</strong> (Voluntary SME standard, publié par EFRAG en 2024) est la réponse adaptée : conçu pour les PME non cotées, il est <strong>volontaire</strong>, allégé et <strong>reconnu par les banques et les donneurs d\'ordre</strong> (grands groupes CSRD qui doivent reporter leurs scopes 3).</p>' +
-         '<p>Le VSME existe en deux modules : <strong>Basic</strong> (reporting minimal, 20 à 30 indicateurs) et <strong>Comprehensive</strong> (approfondi, matrice de matérialité simplifiée). Nos missions VSME durent <strong>3 à 10 semaines</strong> selon le module.</p>';
+    cc = '<p>Vous ne dépassez pas les seuils de la CSRD révisée par la directive Omnibus I (plus de 1&nbsp;000&nbsp;salariés et plus de 450&nbsp;M€ de chiffre d\'affaires). Vous n\'êtes donc <strong>pas soumis(e) à la CSRD</strong>.</p>' +
+         capTxt +
+         '<p>Le <strong>VSME</strong> est <strong>volontaire</strong>, allégé et <strong>reconnu par les banques et les donneurs d\'ordre</strong>. C\'est le format le plus simple pour répondre aux questionnaires RSE de vos clients et valoriser votre démarche dans les appels d\'offres. Nos missions VSME durent <strong>3 à 10&nbsp;semaines</strong> selon votre maturité.</p>';
   }
 
   badge.className = 'cr-badge ' + verdict;
